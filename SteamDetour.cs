@@ -85,7 +85,7 @@ namespace SteamDetour
             }
 
             // Check if the overlay executables exist
-            // Note: Both executables may exist, but only one will be used based on the game bit version
+            // Both executables may exist. Prefer the 64-bit overlay when available.
             if (File.Exists(overlayExe))
             {
                 x32BitOverlayFound = true;
@@ -97,12 +97,9 @@ namespace SteamDetour
                 Debug.WriteLine($"OVERLAY = {newOverlayExe}");
             }
 
-            // Check if both overlay executables exist
+            // If neither overlay executable exists, error out
             if (!(x32BitOverlayFound) && !(x64BitOverlayFound))
             {
-                // If both overlay executables exist, only one will be used based on the bit version
-                // x64will be used over x32 if both exist
-                // If neither overlay executable exists, error out
                 Error("File(s) not found", overlayExe + " or " + newOverlayExe);
             }
 
