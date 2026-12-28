@@ -15,6 +15,8 @@ namespace SteamDetour
 {
     internal static class SteamDetour
     {
+        // Steam installation registry keys
+        // Note: Steam may be installed in either the 32-bit or 64-bit registry path
         static readonly string[] steamRegistry = {
             @"SOFTWARE\Wow6432Node\Valve\Steam\InstallPath",
             @"SOFTWARE\Valve\Steam\InstallPath"
@@ -70,6 +72,7 @@ namespace SteamDetour
                         continue;
                     }
 
+                    // Find the overlay executable via bit version
                     overlayExe = Path.Combine((string)value, "GameOverlayUI.exe");
                     newOverlayExe = Path.Combine((string)value, "GameOverlayUI64.exe");
 
@@ -81,21 +84,27 @@ namespace SteamDetour
                 Error(string.Empty, "Cannot find Steam installation directory");
             }
 
+            // Check if the overlay executables exist
+            // Note: Both executables may exist, but only one will be used based on the game bit version
             if (File.Exists(overlayExe))
             {
                 x32BitOverlayFound = true;
+                Debug.WriteLine($"OVERLAY = {overlayExe}");
             }
-            if (File.Exists(overlayExe))
+            if (File.Exists(newOverlayExe))
             {
                 x64BitOverlayFound = true;
+                Debug.WriteLine($"OVERLAY = {newOverlayExe}");
             }
 
-            if (x32BitOverlayFound && x64BitOverlayFound)
+            // Check if both overlay executables exist
+            if (!(x32BitOverlayFound) && !(x64BitOverlayFound))
             {
-                Error("File not found", overlayExe);
+                // If both overlay executables exist, only one will be used based on the bit version
+                // x64will be used over x32 if both exist
+                // If neither overlay executable exists, error out
+                Error("File(s) not found", overlayExe + " or " + newOverlayExe);
             }
-
-            Debug.WriteLine($"OVERLAY = {overlayExe}");
 
             // Find the Steam process
             // Required for browser
@@ -125,6 +134,8 @@ namespace SteamDetour
                 // Run the overlay
                 // based on https://github.com/SuiMachine/Steam-Overlay-Hooking-Helper
                 ProcessStartInfo overlayInfo = new ProcessStartInfo();
+
+                // Use the appropriate overlay executable based on the bit version found
                 if (x64BitOverlayFound)
                 {
                     overlayInfo.WorkingDirectory = Path.GetDirectoryName(newOverlayExe);
@@ -135,6 +146,7 @@ namespace SteamDetour
                     overlayInfo.WorkingDirectory = Path.GetDirectoryName(overlayExe);
                     overlayInfo.FileName = overlayExe;
                 }
+
                 overlayInfo.Arguments = $"-steampid {steam.Id} -pid {game.Id} -manuallyclearframes 0";
                 overlay = Process.Start( overlayInfo );
                 Debug.WriteLine($"STEAM = {steam.Id} GAME = {game.Id} OVERLAY = {overlay.Id}");
